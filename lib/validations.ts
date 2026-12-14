@@ -1,5 +1,23 @@
 import { z } from 'zod'
 
+export type Book = {
+  id: string
+  title: string
+  author: string
+  isbn: string | null
+  category: string
+  description: string | null
+  coverImageUrl: string | null
+  price: number
+  physicalStock: number
+  reservedStock: number
+  isPublished: boolean
+  isArchived: boolean
+  isNew: boolean
+  createdAt: Date
+  updatedAt: Date
+}
+
 export const bookSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   author: z.string().min(1, 'Author is required'),
@@ -31,6 +49,6 @@ export const saleSchema = z.object({
 export const stockMovementSchema = z.object({
   bookId: z.string().uuid(),
   type: z.enum(['RECEIVED', 'ADJUSTED', 'DAMAGED', 'RETURNED', 'SOLD', 'RESERVED', 'RELEASED']),
-  quantity: z.number().int().nonzero(),
+  quantity: z.number().int().refine((val) => val !== 0, { message: 'Quantity must not be zero' }),
   notes: z.string().optional(),
 })

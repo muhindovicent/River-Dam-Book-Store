@@ -1,6 +1,6 @@
 'use client'
 
-import { Image } from 'next/image'
+import Image from 'next/image'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { Book } from '@/lib/validations'
 
 interface HeroProps {
   featuredBook: Book | null
-  announcements: Array<{ id: string; title: string; slug: string; content: string }>
+  announcements: Array<{ id: string; title: string; content: string }>
 }
 
 export function HeroSection({ featuredBook, announcements }: HeroProps) {

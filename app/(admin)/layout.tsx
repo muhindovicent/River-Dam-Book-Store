@@ -14,7 +14,7 @@ export default async function AdminLayout({ children, session }: AdminLayoutProp
     redirect('/admin/login')
   }
 
-  const role = userSession.user?.role || 'SALES_ATTENDANT'
+  const role = (userSession.user?.role || 'SALES_ATTENDANT') as 'ADMIN' | 'MANAGER' | 'SALES_ATTENDANT' | 'CONTENT_MANAGER'
   const roleLabel = {
     ADMIN: 'Administrator',
     MANAGER: 'Manager',

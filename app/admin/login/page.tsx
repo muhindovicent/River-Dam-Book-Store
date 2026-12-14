@@ -9,9 +9,10 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const router = useRouter()
 
-  async function handleSubmit(e: FormDataEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const data = Object.fromEntries(new FormData(e.currentTarget))
+    const form = e.currentTarget
+    const data = Object.fromEntries(new FormData(form))
     const result = await signIn('credentials', {
       email: data.email as string,
       password: data.password as string,

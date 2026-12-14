@@ -84,18 +84,20 @@ model Book {
   stockMovements StockMovement[]
   reservations   Reservation[]
   saleItems      SaleItem[]
-  recommendations Recommendation[]
+  activities     Activity[]
 }
 
 model StockMovement {
   id         String   @id @default(uuid())
   bookId     String
   book       Book     @relation(fields: [bookId], references: [id])
+  staffId    String?
+  staff      Staff?   @relation(fields: [staffId], references: [id])
+  createdBy  String
   type       String
   quantity   Int
   reference  String?
   notes      String?
-  createdBy  String
   createdAt  DateTime @default(now())
 }
 
@@ -111,7 +113,7 @@ model Reservation {
   pickupDate   DateTime?
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
-  stockMovements StockMovement[]
+  activities   Activity[]
 }
 
 model Sale {
@@ -121,9 +123,12 @@ model Sale {
   paymentMethod PaymentMethod
   customerName String?
   customerPhone String?
+  staffId      String?
+  staff        Staff?      @relation(fields: [staffId], references: [id])
   createdBy    String
   createdAt    DateTime    @default(now())
   items        SaleItem[]
+  activities   Activity[]
 }
 
 model SaleItem {
@@ -164,6 +169,7 @@ model Activity {
   id           String   @id @default(uuid())
   type         ActivityType
   actorId      String
+  actor        Staff    @relation(fields: [actorId], references: [id])
   actorName    String
   details      Json?
   bookId       String?

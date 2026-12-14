@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Image } from 'next/image'
+import Image from 'next/image'
 import { Badge } from '@/components/ui/badge'
 import { Book } from '@/lib/validations'
 
@@ -48,15 +48,12 @@ export function BookCard({ book, showReserveButton = true }: BookCardProps) {
           </span>
         </div>
         {showReserveButton && inStock && (
-          <button
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-            }}
-            className="mt-4 w-full py-2.5 text-sm font-medium text-primary border border-primary rounded hover:bg-primary hover:text-primary-foreground transition-colors"
+          <Link
+            href={`/books/${book.id}`}
+            className="mt-4 w-full py-2.5 text-sm font-medium text-primary border border-primary rounded hover:bg-primary hover:text-primary-foreground transition-colors text-center block"
           >
             Reserve for Pickup
-          </button>
+          </Link>
         )}
       </div>
     </article>

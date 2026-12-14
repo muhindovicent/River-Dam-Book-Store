@@ -1,17 +1,22 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { Inter, Playfair_Display } from 'next/font/google'
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin'] })
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  variable: '--font-playfair',
+  weight: ['400', '600', '700'],
+})
 
 export const metadata: Metadata = {
   title: 'River Dam Book Store | Kampala, Uganda',
-  description: 'Established bookstore in Kampala with over 11 years of service. New arrivals, reservations, and recommendations.',
+  description: 'An independent bookstore in the heart of Kampala, serving readers for over 11 years. New arrivals, curated collections, and reservations.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
       <body className={inter.className}>{children}</body>
     </html>
   )

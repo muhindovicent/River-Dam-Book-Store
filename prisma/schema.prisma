@@ -1,0 +1,175 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  SALES_ATTENDANT
+  CONTENT_MANAGER
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  READY
+  PICKED_UP
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentMethod {
+  CASH
+  MOBILE_MONEY
+  BANK_TRANSFER
+}
+
+enum ActivityType {
+  BOOK_ADDED
+  BOOK_UPDATED
+  BOOK_ARCHIVED
+  STOCK_RECEIVED
+  STOCK_ADJUSTED
+  STOCK_DAMAGED
+  STOCK_RETURNED
+  SALE_RECORDED
+  RESERVATION_CREATED
+  RESERVATION_CONFIRMED
+  RESERVATION_READY
+  RESERVATION_PICKED_UP
+  RESERVATION_CANCELLED
+  RESERVATION_EXPIRED
+  RECOMMENDATION_SUBMITTED
+  RECOMMENDATION_APPROVED
+  RECOMMENDATION_REJECTED
+  ANNOUNCEMENT_PUBLISHED
+  STAFF_LOGIN
+}
+
+model Staff {
+  id            String           @id @default(uuid())
+  name          String
+  email         String           @unique
+  passwordHash  String
+  role          Role             @default(SALES_ATTENDANT)
+  isActive      Boolean          @default(true)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  stockMovements StockMovement[]
+  sales         Sale[]
+  activities    Activity[]
+}
+
+model Book {
+  id             String           @id @default(uuid())
+  title          String
+  author         String
+  isbn           String?          @unique
+  category       String
+  description    String?
+  coverImageUrl  String?
+  price          Int
+  physicalStock  Int              @default(0)
+  reservedStock  Int              @default(0)
+  isPublished    Boolean          @default(true)
+  isArchived     Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  stockMovements StockMovement[]
+  reservations   Reservation[]
+  saleItems      SaleItem[]
+  recommendations Recommendation[]
+}
+
+model StockMovement {
+  id         String   @id @default(uuid())
+  bookId     String
+  book       Book     @relation(fields: [bookId], references: [id])
+  type       String
+  quantity   Int
+  reference  String?
+  notes      String?
+  createdBy  String
+  createdAt  DateTime @default(now())
+}
+
+model Reservation {
+  id           String            @id @default(uuid())
+  clientName   String
+  clientPhone  String
+  clientEmail  String?
+  bookId       String
+  book         Book              @relation(fields: [bookId], references: [id])
+  status       ReservationStatus @default(PENDING)
+  quantity     Int               @default(1)
+  pickupDate   DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  stockMovements StockMovement[]
+}
+
+model Sale {
+  id           String      @id @default(uuid())
+  reference    String      @unique
+  totalAmount  Int
+  paymentMethod PaymentMethod
+  customerName String?
+  customerPhone String?
+  createdBy    String
+  createdAt    DateTime    @default(now())
+  items        SaleItem[]
+}
+
+model SaleItem {
+  id        String @id @default(uuid())
+  saleId    String
+  sale      Sale   @relation(fields: [saleId], references: [id])
+  bookId    String
+  book      Book   @relation(fields: [bookId], references: [id])
+  quantity  Int
+  unitPrice Int
+  subtotal  Int
+}
+
+model Recommendation {
+  id          String   @id @default(uuid())
+  clientName  String
+  clientPhone String?
+  bookTitle   String
+  message     String
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+  reviewedBy  String?
+  reviewedAt  DateTime?
+}
+
+model Announcement {
+  id          String   @id @default(uuid())
+  title       String
+  content     String
+  isPublished Boolean  @default(false)
+  publishedAt DateTime?
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Activity {
+  id           String   @id @default(uuid())
+  type         ActivityType
+  actorId      String
+  actorName    String
+  details      Json?
+  bookId       String?
+  book         Book?    @relation(fields: [bookId], references: [id])
+  reservationId String?
+  reservation  Reservation? @relation(fields: [reservationId], references: [id])
+  saleId       String?
+  sale         Sale?    @relation(fields: [saleId], references: [id])
+  createdAt    DateTime @default(now())
+}

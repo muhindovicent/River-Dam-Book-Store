@@ -78,6 +78,7 @@ model Book {
   reservedStock  Int              @default(0)
   isPublished    Boolean          @default(true)
   isArchived     Boolean          @default(false)
+  isNew          Boolean          @default(false)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
   stockMovements StockMovement[]

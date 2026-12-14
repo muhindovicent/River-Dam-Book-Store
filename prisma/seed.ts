@@ -4,14 +4,18 @@ import bcrypt from 'bcryptjs'
 const prisma = new PrismaClient()
 
 async function main() {
-  const passwordHash = await bcrypt.hash('admin123', 10)
+  const adminEmail = process.env.ADMIN_EMAIL || 'admin@riverdambook.ug'
+  const adminPassword = process.env.ADMIN_PASSWORD || 'admin123'
+  const adminName = process.env.ADMIN_NAME || 'System Administrator'
+
+  const passwordHash = await bcrypt.hash(adminPassword, 10)
 
   await prisma.staff.upsert({
-    where: { email: 'admin@riverdambook.ug' },
+    where: { email: adminEmail },
     update: {},
     create: {
-      name: 'System Administrator',
-      email: 'admin@riverdambook.ug',
+      name: adminName,
+      email: adminEmail,
       passwordHash,
       role: Role.ADMIN,
     },
@@ -27,7 +31,14 @@ async function main() {
 
   for (const book of sampleBooks) {
     await prisma.book.create({
-      data: { ...book, physicalStock: book.stock, isNew: true, isPublished: true },
+      data: {
+        title: book.title,
+        author: book.author,
+        category: book.category,
+        price: book.price,
+        physicalStock: book.stock,
+        isPublished: true,
+      },
     })
   }
 }

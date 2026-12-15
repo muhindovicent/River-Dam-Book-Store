@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/auth-helpers'
 import { z } from 'zod'
-import { activityLogger } from '@/lib/actions/activity'
 
 const updateReservationSchema = z.object({
   status: z.enum(['PENDING', 'CONFIRMED', 'READY', 'PICKED_UP', 'CANCELLED', 'EXPIRED']),
@@ -39,49 +38,52 @@ export async function PATCH(
     const body = await req.json()
     const data = updateReservationSchema.parse(body)
 
-    // Lock the reservation row for update to prevent concurrent modifications
-    const existingResult = await prisma.$queryRaw<{ id: string; status: string; bookId: string; quantity: number; clientName: string; clientPhone: string; bookTitle: string; bookPrice: number }[]>`
-      SELECT r.id, r.status, r."bookId", r.quantity, r."clientName", r."clientPhone", b.title as "bookTitle", b.price as "bookPrice"
-      FROM "Reservation" r
-      JOIN "Book" b ON b.id = r."bookId"
-      WHERE r.id = ${params.id}
-      FOR UPDATE
-    `
-
-    const existing = existingResult[0]
-    if (!existing) {
-      return NextResponse.json({ error: 'Reservation not found' }, { status: 404 })
-    }
-
-    // Prevent transitions from terminal states
-    if (TERMINAL_STATES.includes(existing.status)) {
-      return NextResponse.json(
-        { error: `Cannot transition from terminal state ${existing.status}` },
-        { status: 400 }
-      )
-    }
-
-    // Validate status transition
-    const allowedTransitions = VALID_TRANSITIONS[existing.status]
-    if (!allowedTransitions || !allowedTransitions.includes(data.status)) {
-      return NextResponse.json(
-        { error: `Invalid transition from ${existing.status} to ${data.status}` },
-        { status: 400 }
-      )
-    }
-
-    // For PICKED_UP, require payment method
-    if (data.status === 'PICKED_UP' && !data.paymentMethod) {
-      return NextResponse.json(
-        { error: 'Payment method is required when collecting a reservation' },
-        { status: 400 }
-      )
-    }
-
-    // Prevent duplicate stock release: only release if moving FROM a reserved state
-    const wasReserved = RESERVED_STATES.includes(existing.status)
-
     return await prisma.$transaction(async (tx) => {
+      // Lock the reservation row for update inside the transaction
+      const existingResult = await tx.$queryRaw<{ id: string; status: string; bookId: string; quantity: number; clientName: string; clientPhone: string; bookTitle: string; bookPrice: number }[]>`
+        SELECT r.id, r.status, r."bookId", r.quantity, r."clientName", r."clientPhone", b.title as "bookTitle", b.price as "bookPrice"
+        FROM "Reservation" r
+        JOIN "Book" b ON b.id = r."bookId"
+        WHERE r.id = ${params.id}
+        FOR UPDATE
+      `
+
+      const existing = existingResult[0]
+      if (!existing) {
+        return NextResponse.json({ error: 'Reservation not found' }, { status: 404 })
+      }
+
+      // Prevent transitions from terminal states
+      if (TERMINAL_STATES.includes(existing.status)) {
+        return NextResponse.json(
+          { error: `Cannot transition from terminal state ${existing.status}` },
+          { status: 400 }
+        )
+      }
+
+      // Validate status transition
+      const allowedTransitions = VALID_TRANSITIONS[existing.status]
+      if (!allowedTransitions || !allowedTransitions.includes(data.status)) {
+        return NextResponse.json(
+          { error: `Invalid transition from ${existing.status} to ${data.status}` },
+          { status: 400 }
+        )
+      }
+
+      // For PICKED_UP, require payment method
+      if (data.status === 'PICKED_UP' && !data.paymentMethod) {
+        return NextResponse.json(
+          { error: 'Payment method is required when collecting a reservation' },
+          { status: 400 }
+        )
+      }
+
+      // Prevent duplicate pickup: only process if status is actually changing to PICKED_UP
+      const wasAlreadyPickedUp = existing.status === 'PICKED_UP'
+
+      // Prevent duplicate stock release: only release if moving FROM a reserved state
+      const wasReserved = RESERVED_STATES.includes(existing.status)
+
       const reservation = await tx.reservation.update({
         where: { id: params.id },
         data: {
@@ -91,13 +93,13 @@ export async function PATCH(
         include: { book: true },
       })
 
-      // Lock the book row for stock update
+      // Lock the book row for stock update inside the same transaction
       await tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM "Book" WHERE id = ${existing.bookId} FOR UPDATE
       `
 
       // Handle stock movements based on status transition
-      if (data.status === 'PICKED_UP' && wasReserved) {
+      if (data.status === 'PICKED_UP' && wasReserved && !wasAlreadyPickedUp) {
         // Convert reservation to sale: release reserved stock, reduce physical stock
         await tx.stockMovement.create({
           data: {
@@ -118,7 +120,7 @@ export async function PATCH(
         })
 
         // Create a Sale record for the picked-up reservation
-        const saleReference = `INV-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`
+        const saleReference = `INV-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}-${Math.floor(Math.random() * 1000000).toString().padStart(6, '0')}`
         const sale = await tx.sale.create({
           data: {
             reference: saleReference,
@@ -163,7 +165,7 @@ export async function PATCH(
             },
           },
         })
-      } else if ((data.status === 'CANCELLED' || data.status === 'EXPIRED') && wasReserved) {
+      } else if ((data.status === 'CANCELLED' || data.status === 'EXPIRED') && wasReserved && !wasAlreadyPickedUp) {
         // Release reserved stock
         await tx.stockMovement.create({
           data: {
@@ -192,7 +194,7 @@ export async function PATCH(
             details: { previousStatus: existing.status, newStatus: data.status, clientName: reservation.clientName },
           },
         })
-      } else if (data.status === 'CONFIRMED' && existing.status === 'PENDING') {
+      } else if (data.status === 'CONFIRMED' && existing.status === 'PENDING' && !wasAlreadyPickedUp) {
         await tx.activity.create({
           data: {
             type: 'RESERVATION_CONFIRMED',
@@ -203,7 +205,7 @@ export async function PATCH(
             details: { previousStatus: existing.status, newStatus: data.status, clientName: reservation.clientName },
           },
         })
-      } else if (data.status === 'READY' && (existing.status === 'PENDING' || existing.status === 'CONFIRMED')) {
+      } else if (data.status === 'READY' && (existing.status === 'PENDING' || existing.status === 'CONFIRMED') && !wasAlreadyPickedUp) {
         await tx.activity.create({
           data: {
             type: 'RESERVATION_READY',

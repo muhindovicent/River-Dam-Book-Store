@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/auth-helpers'
 import { z } from 'zod'
-import { activityLogger } from '@/lib/actions/activity'
 
 const saleSchema = z.object({
   customerName: z.string().optional().nullable(),
@@ -66,8 +65,8 @@ export async function POST(req: NextRequest) {
         validatedItems.push({ bookId, quantity, book: { ...book, price: Number(book.price) }, subtotal })
       }
 
-      // Generate reference
-      const reference = `INV-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`
+      // Generate collision-resistant reference
+      const reference = `INV-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}-${Math.floor(Math.random() * 1000000).toString().padStart(6, '0')}`
 
       const sale = await tx.sale.create({
         data: {
@@ -111,12 +110,14 @@ export async function POST(req: NextRequest) {
         })
       }
 
-      await activityLogger.log({
-        type: 'SALE_RECORDED',
-        actorId: (auth.session.user as { id?: string })?.id,
-        actorName: auth.session.user?.name || 'Unknown',
-        saleId: sale.id,
-        details: { reference, totalAmount, paymentMethod: data.paymentMethod, itemCount: validatedItems.length },
+      await tx.activity.create({
+        data: {
+          type: 'SALE_RECORDED',
+          actorId: (auth.session.user as { id?: string })?.id,
+          actorName: auth.session.user?.name || 'Unknown',
+          saleId: sale.id,
+          details: { reference, totalAmount, paymentMethod: data.paymentMethod, itemCount: validatedItems.length },
+        },
       })
 
       return NextResponse.json({ success: true, sale })

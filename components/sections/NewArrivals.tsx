@@ -87,20 +87,19 @@ export function NewArrivalsSection({ books, title = 'New Arrivals', subtitle }: 
 interface RecommendationCardProps {
   id: string
   bookTitle: string
-  clientName: string
   message: string
   createdAt: Date
 }
 
-export function RecommendationCard({ id, bookTitle, clientName, message, createdAt }: RecommendationCardProps) {
+export function RecommendationCard({ id, bookTitle, message, createdAt }: RecommendationCardProps) {
   return (
     <article className="border border-border rounded-lg bg-background p-6 hover:border-primary/30 transition-smooth">
       <div className="flex items-start gap-3 mb-4">
         <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-sm font-medium text-foreground">
-          {clientName.charAt(0).toUpperCase()}
+          R
         </div>
         <div>
-          <h4 className="font-heading text-sm font-semibold text-foreground">{clientName}</h4>
+          <h4 className="font-heading text-sm font-semibold text-foreground">A reader</h4>
           <p className="text-xs text-muted-foreground">
             {new Date(createdAt).toLocaleDateString('en-UG', {
               day: 'numeric',
@@ -119,7 +118,6 @@ export function RecommendationCard({ id, bookTitle, clientName, message, created
 interface RecommendationsSectionProps {
   recommendations: Array<{
     id: string
-    clientName: string
     bookTitle: string
     message: string
     createdAt: Date

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { requireRole, requireAuth } from '@/lib/auth-helpers'
+import { requireRole } from '@/lib/auth-helpers'
 import { z } from 'zod'
 import { activityLogger } from '@/lib/actions/activity'
 
@@ -43,30 +43,47 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const data = createBookSchema.parse(body)
 
-    const book = await prisma.book.create({
-      data: {
-        title: data.title,
-        author: data.author,
-        isbn: data.isbn || undefined,
-        category: data.category,
-        description: data.description || undefined,
-        coverImageUrl: data.coverImageUrl || undefined,
-        price: data.price,
-        physicalStock: data.physicalStock,
-        isPublished: data.isPublished,
-        isNew: data.isNew,
-      },
-    })
+    return await prisma.$transaction(async (tx) => {
+      const book = await tx.book.create({
+        data: {
+          title: data.title,
+          author: data.author,
+          isbn: data.isbn || undefined,
+          category: data.category,
+          description: data.description || undefined,
+          coverImageUrl: data.coverImageUrl || undefined,
+          price: data.price,
+          physicalStock: data.physicalStock,
+          reservedStock: 0,
+          isPublished: data.isPublished,
+          isNew: data.isNew,
+        },
+      })
 
-    await activityLogger.log({
-      type: 'BOOK_ADDED',
-      actorId: (auth.session.user as { id?: string })?.id,
-      actorName: auth.session.user?.name || 'Unknown',
-      bookId: book.id,
-      details: { title: book.title, category: book.category, price: book.price },
-    })
+      // Record opening stock movement if physicalStock > 0
+      if (data.physicalStock > 0) {
+        await tx.stockMovement.create({
+          data: {
+            bookId: book.id,
+            staffId: (auth.session.user as { id?: string })?.id,
+            createdBy: (auth.session.user as { id?: string })?.id || 'system',
+            type: 'RECEIVED',
+            quantity: data.physicalStock,
+            notes: 'Opening stock',
+          },
+        })
+      }
 
-    return NextResponse.json({ success: true, book })
+      await activityLogger.log({
+        type: 'BOOK_ADDED',
+        actorId: (auth.session.user as { id?: string })?.id,
+        actorName: auth.session.user?.name || 'Unknown',
+        bookId: book.id,
+        details: { title: book.title, category: book.category, price: book.price },
+      })
+
+      return NextResponse.json({ success: true, book })
+    })
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 })

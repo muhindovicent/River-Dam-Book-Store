@@ -12,7 +12,7 @@ interface ReservationFormProps {
 
 export function ReservationForm({ book, availableStock, inStock }: ReservationFormProps) {
   const [reserving, setReserving] = useState(false)
-  const [reservationResult, setReservationResult] = useState<{ success: boolean; message: string } | null>(null)
+  const [reservationResult, setReservationResult] = useState<{ success: boolean; message: string; reference?: string } | null>(null)
 
   async function handleReserve(e: React.FormEvent) {
     e.preventDefault()
@@ -37,9 +37,11 @@ export function ReservationForm({ book, availableStock, inStock }: ReservationFo
 
       if (res.ok) {
         const result = await res.json()
+        const reference = result.reservation?.reference || result.reference
         setReservationResult({
           success: true,
-          message: `Reservation confirmed. Reference: #${result.reference}`,
+          message: `Reservation confirmed. Reference: #${reference}`,
+          reference,
         })
       } else {
         const error = await res.json()
@@ -84,6 +86,14 @@ export function ReservationForm({ book, availableStock, inStock }: ReservationFo
             >
               Reserve another copy
             </button>
+          )}
+          {reservationResult.success && reservationResult.reference && (
+            <a
+              href={`/reservation/${encodeURIComponent(reservationResult.reference)}`}
+              className="mt-2 text-xs text-primary underline hover:text-primary/90 block text-center"
+            >
+              View reservation status →
+            </a>
           )}
         </div>
       )}

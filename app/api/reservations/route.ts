@@ -70,8 +70,8 @@ export async function POST(req: NextRequest) {
         )
       }
 
-      // Generate a human-readable reservation reference
-      const reference = `RES-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`
+      // Generate a collision-resistant reservation reference using UUID suffix
+      const reference = `RES-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8)}`;
 
       const reservation = await tx.reservation.create({
         data: {

@@ -51,19 +51,13 @@ export function Footer() {
               <li className="text-sm text-muted-foreground">
                 Kampala, Uganda
               </li>
-              <li className="text-sm text-muted-foreground">
-                Phone: +256 000 000 000
-              </li>
-              <li className="text-sm text-muted-foreground">
-                Email: info@riverdambook.ug
-              </li>
             </ul>
           </div>
         </div>
 
         <div className="border-t border-border pt-8">
           <p className="text-xs text-muted-foreground text-center">
-            River Dam Book Store. Established 2015. All rights reserved.
+            River Dam Book Store. All rights reserved.
           </p>
         </div>
       </div>

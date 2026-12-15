@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 
-export default async function ReservationStatusPage({ searchParams }: { searchParams: { [key: string]: string | string[] | undefined } }) {
-  const ref = typeof searchParams.ref === 'string' ? searchParams.ref : undefined
+export default async function ReservationStatusPage({ params }: { params: { id: string } }) {
+  const ref = params.id
 
   if (!ref) {
     return (
@@ -23,7 +23,7 @@ export default async function ReservationStatusPage({ searchParams }: { searchPa
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center">
         <h1 className="font-heading text-3xl text-foreground mb-4">Reservation Not Found</h1>
-        <p className="text-muted-foreground">No reservation matches that reference or phone number.</p>
+        <p className="text-muted-foreground">No reservation matches that reference.</p>
       </div>
     )
   }

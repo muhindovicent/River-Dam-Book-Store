@@ -13,7 +13,7 @@ export default async function AboutPage() {
         <h1 className="font-heading text-3xl md:text-4xl text-foreground mb-6">About River Dam Book Store</h1>
         <div className="prose prose-lg text-muted-foreground max-w-none">
           <p className="leading-relaxed mb-6">
-            River Dam Book Store has been a fixture of Kampala's literary community for over 11 years. Located in the heart of the city, we've built our reputation on offering the most recent books on the market alongside beloved classics.
+            River Dam Book Store has been a fixture of Kampala's literary community for nearly 11 years. Located in the heart of the city, we've built our reputation on offering the most recent books on the market alongside beloved classics.
           </p>
           <p className="leading-relaxed mb-6">
             Our participation in the recent book reading and expo affirmed what our regular customers already knew — River Dam is where readers find what they're looking for. From fiction to non-fiction, education to history, our shelves reflect the diverse interests of Kampala's readers.
@@ -25,30 +25,12 @@ export default async function AboutPage() {
       </div>
 
       <div className="grid lg:grid-cols-2 gap-12 mb-12">
-          <div className="bg-secondary rounded-xl p-8 border border-border">
-            <h2 className="font-heading text-xl font-semibold text-foreground mb-4">Visit Us</h2>
-            <p className="text-muted-foreground mb-4">
-              River Dam Book Store<br/>
-              Kampala, Uganda
-            </p>
-          </div>
-
-        <div className="space-y-4">
-          <h2 className="font-heading text-xl font-semibold text-foreground mb-4">Opening Hours</h2>
-          <dl className="space-y-3">
-            <div className="flex justify-between text-sm">
-              <dt className="text-muted-foreground">Monday – Friday</dt>
-              <dd className="text-foreground">9:00 AM – 6:00 PM</dd>
-            </div>
-            <div className="flex justify-between text-sm">
-              <dt className="text-muted-foreground">Saturday</dt>
-              <dd className="text-foreground">9:00 AM – 5:00 PM</dd>
-            </div>
-            <div className="flex justify-between text-sm">
-              <dt className="text-muted-foreground">Sunday</dt>
-              <dd className="text-foreground">Closed</dd>
-            </div>
-          </dl>
+        <div className="bg-secondary rounded-xl p-8 border border-border">
+          <h2 className="font-heading text-xl font-semibold text-foreground mb-4">Visit Us</h2>
+          <p className="text-muted-foreground mb-4">
+            River Dam Book Store<br/>
+            Kampala, Uganda
+          </p>
         </div>
       </div>
 

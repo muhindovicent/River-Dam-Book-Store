@@ -12,7 +12,8 @@ const updateBookSchema = z.object({
   description: z.string().optional().nullable(),
   coverImageUrl: z.string().optional().nullable(),
   price: z.number().positive().optional(),
-  physicalStock: z.number().int().min(0).optional(),
+  // physicalStock and reservedStock are NOT updatable via this endpoint -
+  // stock changes must go through the inventory movement workflow
   isPublished: z.boolean().optional(),
   isArchived: z.boolean().optional(),
   isNew: z.boolean().optional(),
@@ -49,7 +50,6 @@ export async function PUT(
         ...(data.description !== undefined && { description: data.description || undefined }),
         ...(data.coverImageUrl !== undefined && { coverImageUrl: data.coverImageUrl || undefined }),
         ...(data.price !== undefined && { price: data.price }),
-        ...(data.physicalStock !== undefined && { physicalStock: data.physicalStock }),
         ...(data.isPublished !== undefined && { isPublished: data.isPublished }),
         ...(data.isArchived !== undefined && { isArchived: data.isArchived }),
         ...(data.isNew !== undefined && { isNew: data.isNew }),

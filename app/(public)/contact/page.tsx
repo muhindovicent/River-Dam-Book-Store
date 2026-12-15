@@ -27,24 +27,6 @@ export default function ContactPage() {
           </div>
 
           <div className="space-y-6">
-            <h2 className="font-heading text-xl font-semibold text-foreground mb-4">Opening Hours</h2>
-            <dl className="space-y-4">
-              <div className="flex justify-between text-sm">
-                <dt className="text-muted-foreground">Monday – Friday</dt>
-                <dd className="text-foreground">9:00 AM – 6:00 PM</dd>
-              </div>
-              <div className="flex justify-between text-sm">
-                <dt className="text-muted-foreground">Saturday</dt>
-                <dd className="text-foreground">9:00 AM – 5:00 PM</dd>
-              </div>
-              <div className="flex justify-between text-sm">
-                <dt className="text-muted-foreground">Sunday</dt>
-                <dd className="text-foreground">Closed</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="space-y-6">
             <h2 className="font-heading text-xl font-semibold text-foreground mb-4">How Reservations Work</h2>
             <ol className="space-y-4 text-sm text-muted-foreground">
               <li className="flex gap-3">
@@ -62,34 +44,7 @@ export default function ContactPage() {
             </ol>
           </div>
         </div>
-
-        <div className="bg-background rounded-xl border border-border shadow-sm p-8">
-          <h2 className="font-heading text-xl font-semibold text-foreground mb-6">Send a Message</h2>
-          <form className="space-y-4" action="#" method="POST">
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-2">Your Name</label>
-              <input type="text" required className="w-full border border-input rounded-lg px-4 py-2.5 text-sm bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-2">Email Address</label>
-              <input type="email" required className="w-full border border-input rounded-lg px-4 py-2.5 text-sm bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-2">Phone Number</label>
-              <input type="tel" className="w-full border border-input rounded-lg px-4 py-2.5 text-sm bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-2">Message</label>
-              <textarea rows={4} required className="w-full border border-input rounded-lg px-4 py-2.5 text-sm bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-            </div>
-            <Button variant="outline" type="submit" className="w-full py-3">
-              Send Message
-            </Button>
-          </form>
-        </div>
       </div>
     </div>
   )
 }
-
-import { Button } from '@/components/ui/button'

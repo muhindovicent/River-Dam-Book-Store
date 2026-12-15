@@ -5,6 +5,12 @@ export default async function RecommendationsPage() {
   const recommendations = await prisma.recommendation.findMany({
     where: { status: 'APPROVED' },
     orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      bookTitle: true,
+      message: true,
+      createdAt: true,
+    },
   })
 
   return (
@@ -32,7 +38,6 @@ export default async function RecommendationsPage() {
               key={rec.id}
               id={rec.id}
               bookTitle={rec.bookTitle}
-              clientName={rec.clientName}
               message={rec.message}
               createdAt={rec.createdAt}
             />

@@ -48,7 +48,9 @@ export const saleSchema = z.object({
 
 export const stockMovementSchema = z.object({
   bookId: z.string().uuid(),
-  type: z.enum(['RECEIVED', 'ADJUSTED', 'DAMAGED', 'RETURNED', 'SOLD', 'RESERVED', 'RELEASED']),
-  quantity: z.number().int().refine((val) => val !== 0, { message: 'Quantity must not be zero' }),
+  type: z.enum(['RECEIVED', 'ADJUSTED', 'DAMAGED', 'RETURNED']),
+  quantity: z.number().int().refine((val) => val !== 0, {
+    message: 'Quantity must not be zero',
+  }),
   notes: z.string().optional(),
 })

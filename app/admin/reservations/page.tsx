@@ -36,10 +36,17 @@ const statusColors: Record<string, string> = {
   EXPIRED: 'bg-muted/50 text-muted border border-muted/20',
 }
 
+const PAYMENT_METHODS: Array<{ value: string; label: string }> = [
+  { value: 'CASH', label: 'Cash' },
+  { value: 'MOBILE_MONEY', label: 'Mobile Money' },
+  { value: 'BANK_TRANSFER', label: 'Bank Transfer' },
+]
+
 export default function ReservationsPage() {
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [updating, setUpdating] = useState<{ id: string; status: string } | null>(null)
 
   useEffect(() => {
     fetchReservations()
@@ -59,14 +66,21 @@ export default function ReservationsPage() {
     }
   }
 
-  async function updateStatus(id: string, status: string) {
+  async function updateStatus(id: string, status: string, paymentMethod?: string) {
     if (!confirm(`Change reservation status to ${statusLabels[status]}?`)) return
 
+    setUpdating({ id, status })
+
     try {
+      const body: Record<string, string | undefined> = { status }
+      if (status === 'PICKED_UP' && paymentMethod) {
+        body.paymentMethod = paymentMethod
+      }
+
       const res = await fetch(`/api/reservations/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(body),
       })
       if (res.ok) {
         setMessage({ type: 'success', text: `Reservation status updated to ${statusLabels[status]}` })
@@ -77,6 +91,8 @@ export default function ReservationsPage() {
       }
     } catch {
       setMessage({ type: 'error', text: 'Failed to update reservation' })
+    } finally {
+      setUpdating(null)
     }
   }
 
@@ -165,12 +181,47 @@ export default function ReservationsPage() {
                           </Button>
                         )}
                         {r.status === 'READY' && (
-                          <Button
-                            size="sm"
-                            onClick={() => updateStatus(r.id, 'PICKED_UP')}
-                          >
-                            Mark Picked Up
-                          </Button>
+                          <div className="relative">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setUpdating({ id: r.id, status: 'PICKED_UP' })
+                              }}
+                              className="text-success hover:bg-success/10 flex items-center gap-2"
+                              disabled={updating?.id === r.id}
+                            >
+                              Mark Picked Up
+                            </Button>
+                            {updating?.id === r.id && updating.status === 'PICKED_UP' && (
+                              <div className="absolute bottom-full left-0 right-0 mt-2 bg-background rounded-lg border border-border shadow-sm p-3 z-10">
+                                <p className="text-xs font-medium text-foreground mb-2">Payment Method:</p>
+                                <div className="flex gap-2">
+                                  {PAYMENT_METHODS.map((pm) => (
+                                    <Button
+                                      key={pm.value}
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        updateStatus(r.id, 'PICKED_UP', pm.value)
+                                        setUpdating(null)
+                                      }}
+                                    >
+                                      {pm.label}
+                                    </Button>
+                                  ))}
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setUpdating(null)}
+                                    className="text-xs"
+                                  >
+                                    Cancel
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         )}
                         {(r.status === 'PENDING' || r.status === 'CONFIRMED' || r.status === 'READY') && (
                           <Button

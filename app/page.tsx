@@ -19,6 +19,12 @@ export default async function HomePage() {
       where: { status: 'APPROVED' },
       orderBy: { createdAt: 'desc' },
       take: 4,
+      select: {
+        id: true,
+        bookTitle: true,
+        message: true,
+        createdAt: true,
+      },
     }),
   ])
 

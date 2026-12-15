@@ -23,14 +23,6 @@ export default function ContactPage() {
                 <span className="text-muted-foreground">Location:</span>
                 <span className="text-foreground">Kampala, Uganda</span>
               </li>
-              <li className="flex items-start gap-3">
-                <span className="text-muted-foreground">Phone:</span>
-                <span className="text-foreground">+256 000 000 000</span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="text-muted-foreground">Email:</span>
-                <span className="text-foreground">info@riverdambook.ug</span>
-              </li>
             </ul>
           </div>
 

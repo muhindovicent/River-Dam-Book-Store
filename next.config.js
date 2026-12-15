@@ -4,9 +4,6 @@ const nextConfig = {
     domains: [],
     remotePatterns: [],
   },
-  experimental: {
-    serverActions: true,
-  },
 }
 
 module.exports = nextConfig

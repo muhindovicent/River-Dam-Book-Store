@@ -21,7 +21,7 @@ export const activityLogger = {
     return prisma.activity.create({
       data: {
         type: type as any,
-        actorId: actorId || 'system',
+        actorId: actorId ?? undefined,
         actorName,
         details: details ? details as any : null,
         bookId,

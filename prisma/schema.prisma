@@ -103,6 +103,7 @@ model StockMovement {
 
 model Reservation {
   id           String            @id @default(uuid())
+  reference    String            @unique
   clientName   String
   clientPhone  String
   clientEmail  String?
@@ -111,6 +112,8 @@ model Reservation {
   status       ReservationStatus @default(PENDING)
   quantity     Int               @default(1)
   pickupDate   DateTime?
+  saleId       String?
+  sale         Sale?             @relation(fields: [saleId], references: [id])
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
   activities   Activity[]
@@ -128,6 +131,7 @@ model Sale {
   createdBy    String
   createdAt    DateTime    @default(now())
   items        SaleItem[]
+  reservations Reservation[]
   activities   Activity[]
 }
 
@@ -146,7 +150,9 @@ model Recommendation {
   id          String   @id @default(uuid())
   clientName  String
   clientPhone String?
+  clientEmail String?
   bookTitle   String
+  author      String?
   message     String
   status      String   @default("PENDING")
   createdAt   DateTime @default(now())
@@ -168,8 +174,8 @@ model Announcement {
 model Activity {
   id           String   @id @default(uuid())
   type         ActivityType
-  actorId      String
-  actor        Staff    @relation(fields: [actorId], references: [id])
+  actorId      String?
+  actor        Staff?   @relation(fields: [actorId], references: [id])
   actorName    String
   details      Json?
   bookId       String?

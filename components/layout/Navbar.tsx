@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Menu, X } from 'lucide-react'
 
 const navLinks = [
   { name: 'Catalogue', href: '/books' },
@@ -12,6 +14,7 @@ const navLinks = [
 
 export function Navbar() {
   const pathname = usePathname()
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   return (
     <header className="border-b border-border bg-background/95 backdrop-blur-md sticky top-0 z-50">
@@ -52,8 +55,43 @@ export function Navbar() {
             <Link href="/books" className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-primary border border-primary rounded hover:bg-primary hover:text-primary-foreground transition-colors">
               Browse Books
             </Link>
+            <button
+              className="lg:hidden p-2 text-muted-foreground hover:text-primary"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              aria-label="Toggle mobile menu"
+            >
+              {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
+
+        {isMobileMenuOpen && (
+          <div className="lg:hidden border-t border-border bg-background p-4">
+            <nav className="space-y-2">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.name}
+                  href={link.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`block px-3 py-2 text-sm font-medium rounded transition-colors ${
+                    pathname === link.href
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-secondary hover:text-primary'
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              ))}
+              <Link
+                href="/admin/login"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="block px-3 py-2 text-sm font-medium rounded text-muted-foreground hover:bg-secondary hover:text-primary transition-colors"
+              >
+                Staff Login
+              </Link>
+            </nav>
+          </div>
+        )}
       </div>
     </header>
   )
@@ -110,19 +148,13 @@ export function Footer() {
               <li className="text-sm text-muted-foreground">
                 Kampala, Uganda
               </li>
-              <li className="text-sm text-muted-foreground">
-                Phone: +256 000 000 000
-              </li>
-              <li className="text-sm text-muted-foreground">
-                Email: info@riverdambook.ug
-              </li>
             </ul>
           </div>
         </div>
 
         <div className="border-t border-border pt-8">
           <p className="text-xs text-muted-foreground text-center">
-            River Dam Book Store. Established 2015. All rights reserved.
+            River Dam Book Store. All rights reserved.
           </p>
         </div>
       </div>

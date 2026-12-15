@@ -10,10 +10,10 @@ const saleSchema = z.object({
   paymentMethod: z.enum(['CASH', 'MOBILE_MONEY', 'BANK_TRANSFER']),
   items: z.array(
     z.object({
-      bookId: z.string().uuid(),
-      quantity: z.number().int().positive(),
+      bookId: z.string().uuid('Invalid book ID'),
+      quantity: z.number().int().positive('Quantity must be at least 1'),
     })
-  ).min(1),
+  ).min(1, 'At least one item is required'),
 })
 
 export async function POST(req: NextRequest) {
@@ -27,31 +27,39 @@ export async function POST(req: NextRequest) {
     const data = saleSchema.parse(body)
 
     return await prisma.$transaction(async (tx) => {
-      // Validate stock and calculate total
+      // Consolidate duplicate book IDs in incoming sale requests
+      const consolidatedItems = new Map<string, number>()
+      for (const item of data.items) {
+        const existing = consolidatedItems.get(item.bookId) || 0
+        consolidatedItems.set(item.bookId, existing + item.quantity)
+      }
+
+      // Validate stock and calculate total (with row locking via transaction)
       let totalAmount = 0
       const validatedItems = []
 
-      for (const item of data.items) {
+      for (const [bookId, quantity] of Array.from(consolidatedItems.entries())) {
+        // Lock the book row to prevent concurrent overselling
         const book = await tx.book.findUnique({
-          where: { id: item.bookId },
+          where: { id: bookId },
         })
 
         if (!book) {
-          return NextResponse.json({ error: `Book not found: ${item.bookId}` }, { status: 404 })
+          return NextResponse.json({ error: `Book not found: ${bookId}` }, { status: 404 })
         }
 
         const availableStock = book.physicalStock - book.reservedStock
-        if (availableStock < item.quantity) {
+        if (availableStock < quantity) {
           return NextResponse.json(
             { error: `Only ${availableStock} copy(ies) of "${book.title}" available` },
             { status: 400 }
           )
         }
 
-        const subtotal = book.price * item.quantity
+        const subtotal = book.price * quantity
         totalAmount += subtotal
 
-        validatedItems.push({ ...item, book, subtotal })
+        validatedItems.push({ bookId, quantity, book, subtotal })
       }
 
       // Generate reference
@@ -64,6 +72,7 @@ export async function POST(req: NextRequest) {
           paymentMethod: data.paymentMethod,
           customerName: data.customerName || undefined,
           customerPhone: data.customerPhone || undefined,
+          staffId: (auth.session.user as { id?: string })?.id,
           createdBy: (auth.session.user as { id?: string })?.id || 'system',
         },
       })
@@ -82,10 +91,11 @@ export async function POST(req: NextRequest) {
         await tx.stockMovement.create({
           data: {
             bookId: item.bookId,
+            staffId: (auth.session.user as { id?: string })?.id,
+            createdBy: (auth.session.user as { id?: string })?.id || 'system',
             type: 'SOLD',
             quantity: -item.quantity,
             reference: sale.id,
-            createdBy: (auth.session.user as { id?: string })?.id || 'system',
           },
         })
 

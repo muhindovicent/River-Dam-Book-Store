@@ -34,12 +34,10 @@ export default function InventoryPage() {
       const res = await fetch('/api/inventory', { cache: 'no-store' })
       if (res.ok) {
         const data = await res.json()
-        // The inventory route is POST-only, so we need a GET endpoint
-        // For now, fetch from a different approach
-        setMovements([])
+        setMovements(data.movements || [])
       }
     } catch {
-      // Inventory GET endpoint doesn't exist yet, we'll add it
+      setMessage({ type: 'error', text: 'Failed to load stock movements' })
     } finally {
       setLoading(false)
     }

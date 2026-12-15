@@ -2,19 +2,14 @@ import { redirect } from 'next/navigation'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 
-interface AdminLayoutProps {
-  children: React.ReactNode
-  session?: any
-}
-
-export default async function AdminLayout({ children, session }: AdminLayoutProps) {
-  const userSession = session || (await getServerSession(authOptions))
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const userSession = await getServerSession(authOptions)
 
   if (!userSession) {
     redirect('/admin/login')
   }
 
-  const role = (userSession.user?.role || 'SALES_ATTENDANT') as 'ADMIN' | 'MANAGER' | 'SALES_ATTENDANT' | 'CONTENT_MANAGER'
+  const role = ((userSession.user as { role?: string })?.role || 'SALES_ATTENDANT') as 'ADMIN' | 'MANAGER' | 'SALES_ATTENDANT' | 'CONTENT_MANAGER'
   const roleLabel = {
     ADMIN: 'Administrator',
     MANAGER: 'Manager',

@@ -25,17 +25,13 @@ export default async function AboutPage() {
       </div>
 
       <div className="grid lg:grid-cols-2 gap-12 mb-12">
-        <div className="bg-secondary rounded-xl p-8 border border-border">
-          <h2 className="font-heading text-xl font-semibold text-foreground mb-4">Visit Us</h2>
-          <p className="text-muted-foreground mb-4">
-            River Dam Book Store<br/>
-            Kampala, Uganda
-          </p>
-          <p className="text-muted-foreground mb-4">
-            Phone: +256 000 000 000<br/>
-            Email: info@riverdambook.ug
-          </p>
-        </div>
+          <div className="bg-secondary rounded-xl p-8 border border-border">
+            <h2 className="font-heading text-xl font-semibold text-foreground mb-4">Visit Us</h2>
+            <p className="text-muted-foreground mb-4">
+              River Dam Book Store<br/>
+              Kampala, Uganda
+            </p>
+          </div>
 
         <div className="space-y-4">
           <h2 className="font-heading text-xl font-semibold text-foreground mb-4">Opening Hours</h2>

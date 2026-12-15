@@ -34,16 +34,20 @@ export async function POST(req: NextRequest) {
         consolidatedItems.set(item.bookId, existing + item.quantity)
       }
 
-      // Validate stock and calculate total (with row locking via transaction)
+      // Validate stock and calculate total with row-level locking
       let totalAmount = 0
       const validatedItems = []
 
       for (const [bookId, quantity] of Array.from(consolidatedItems.entries())) {
-        // Lock the book row to prevent concurrent overselling
-        const book = await tx.book.findUnique({
-          where: { id: bookId },
-        })
+        // Lock the book row using SELECT ... FOR UPDATE to prevent concurrent overselling
+        const bookResult = await tx.$queryRaw<{ id: string; physicalStock: number; reservedStock: number; price: number; title: string }[]>`
+          SELECT id, "physicalStock", "reservedStock", price, title
+          FROM "Book"
+          WHERE id = ${bookId}
+          FOR UPDATE
+        `
 
+        const book = bookResult[0]
         if (!book) {
           return NextResponse.json({ error: `Book not found: ${bookId}` }, { status: 404 })
         }
@@ -51,7 +55,7 @@ export async function POST(req: NextRequest) {
         const availableStock = book.physicalStock - book.reservedStock
         if (availableStock < quantity) {
           return NextResponse.json(
-            { error: `Only ${availableStock} copy(ies) of "${book.title}" available` },
+            { error: `Only ${availableStock} copy(ies) available` },
             { status: 400 }
           )
         }
@@ -59,7 +63,7 @@ export async function POST(req: NextRequest) {
         const subtotal = book.price * quantity
         totalAmount += subtotal
 
-        validatedItems.push({ bookId, quantity, book, subtotal })
+        validatedItems.push({ bookId, quantity, book: { ...book, price: Number(book.price) }, subtotal })
       }
 
       // Generate reference

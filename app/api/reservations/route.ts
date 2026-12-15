@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { requireRole } from '@/lib/auth-helpers'
 import { z } from 'zod'
 import { activityLogger } from '@/lib/actions/activity'
 
@@ -11,17 +12,48 @@ const reservationSchema = z.object({
   quantity: z.number().int().positive('Quantity must be at least 1').max(5, 'Maximum 5 copies per reservation'),
 })
 
+export async function GET(req: NextRequest) {
+  const auth = await requireRole('SALES_ATTENDANT')
+  if ('error' in auth) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status })
+  }
+
+  try {
+    const { searchParams } = new URL(req.url)
+    const status = searchParams.get('status')
+    const bookId = searchParams.get('bookId')
+
+    const where: Record<string, unknown> = {}
+    if (status) where.status = status
+    if (bookId) where.bookId = bookId
+
+    const reservations = await prisma.reservation.findMany({
+      where,
+      include: { book: true },
+      orderBy: { createdAt: 'desc' },
+    })
+
+    return NextResponse.json({ reservations })
+  } catch (error) {
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
     const data = reservationSchema.parse(body)
 
     return await prisma.$transaction(async (tx) => {
-      // Lock the book row to prevent concurrent double-booking
-      const book = await tx.book.findUnique({
-        where: { id: data.bookId },
-      })
+      // Lock the book row using SELECT ... FOR UPDATE to prevent concurrent double-booking
+      const bookResult = await tx.$queryRaw<{ id: string; physicalStock: number; reservedStock: number; isPublished: boolean; isArchived: boolean; title: string }[]>`
+        SELECT id, "physicalStock", "reservedStock", "isPublished", "isArchived", title
+        FROM "Book"
+        WHERE id = ${data.bookId}
+        FOR UPDATE
+      `
 
+      const book = bookResult[0]
       if (!book) {
         return NextResponse.json({ error: 'Book not found' }, { status: 404 })
       }
@@ -33,7 +65,7 @@ export async function POST(req: NextRequest) {
       const availableStock = book.physicalStock - book.reservedStock
       if (availableStock < data.quantity) {
         return NextResponse.json(
-          { error: `Only ${availableStock} copy(ies) of "${book.title}" available for reservation` },
+          { error: `Only ${availableStock} copy(ies) available for reservation` },
           { status: 400 }
         )
       }

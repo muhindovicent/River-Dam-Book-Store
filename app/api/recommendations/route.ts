@@ -28,6 +28,14 @@ export async function GET(req: NextRequest) {
     const recommendations = await prisma.recommendation.findMany({
       where: admin ? {} : { status: 'APPROVED' },
       orderBy: { createdAt: 'desc' },
+      select: admin
+        ? {}
+        : {
+            id: true,
+            bookTitle: true,
+            message: true,
+            createdAt: true,
+          },
     })
 
     return NextResponse.json({ recommendations })

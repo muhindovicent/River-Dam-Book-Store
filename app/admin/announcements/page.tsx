@@ -25,7 +25,7 @@ export default function AnnouncementsPage() {
 
   async function fetchAnnouncements() {
     try {
-      const res = await fetch('/api/announcements', { cache: 'no-store' })
+      const res = await fetch('/api/announcements?admin=true', { cache: 'no-store' })
       if (res.ok) {
         const data = await res.json()
         setAnnouncements(data.announcements || [])

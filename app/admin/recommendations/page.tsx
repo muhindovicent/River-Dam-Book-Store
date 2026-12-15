@@ -39,7 +39,7 @@ export default function RecommendationsPage() {
 
   async function fetchRecommendations() {
     try {
-      const res = await fetch('/api/recommendations', { cache: 'no-store' })
+      const res = await fetch('/api/recommendations?admin=true', { cache: 'no-store' })
       if (res.ok) {
         const data = await res.json()
         setRecommendations(data.recommendations || [])

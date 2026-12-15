@@ -10,6 +10,16 @@ const updateReservationSchema = z.object({
   paymentMethod: z.enum(['CASH', 'MOBILE_MONEY', 'BANK_TRANSFER']).optional(),
 })
 
+// Valid status transitions
+const VALID_TRANSITIONS: Record<string, string[]> = {
+  PENDING: ['CONFIRMED', 'CANCELLED', 'EXPIRED'],
+  CONFIRMED: ['READY', 'CANCELLED', 'EXPIRED'],
+  READY: ['PICKED_UP', 'CANCELLED', 'EXPIRED'],
+  PICKED_UP: [],
+  CANCELLED: [],
+  EXPIRED: [],
+}
+
 // Terminal states where no further transitions are allowed
 const TERMINAL_STATES = ['PICKED_UP', 'CANCELLED', 'EXPIRED']
 
@@ -29,11 +39,16 @@ export async function PATCH(
     const body = await req.json()
     const data = updateReservationSchema.parse(body)
 
-    const existing = await prisma.reservation.findUnique({
-      where: { id: params.id },
-      include: { book: true },
-    })
+    // Lock the reservation row for update to prevent concurrent modifications
+    const existingResult = await prisma.$queryRaw<{ id: string; status: string; bookId: string; quantity: number; clientName: string; clientPhone: string; bookTitle: string; bookPrice: number }[]>`
+      SELECT r.id, r.status, r."bookId", r.quantity, r."clientName", r."clientPhone", b.title as "bookTitle", b.price as "bookPrice"
+      FROM "Reservation" r
+      JOIN "Book" b ON b.id = r."bookId"
+      WHERE r.id = ${params.id}
+      FOR UPDATE
+    `
 
+    const existing = existingResult[0]
     if (!existing) {
       return NextResponse.json({ error: 'Reservation not found' }, { status: 404 })
     }
@@ -46,9 +61,25 @@ export async function PATCH(
       )
     }
 
+    // Validate status transition
+    const allowedTransitions = VALID_TRANSITIONS[existing.status]
+    if (!allowedTransitions || !allowedTransitions.includes(data.status)) {
+      return NextResponse.json(
+        { error: `Invalid transition from ${existing.status} to ${data.status}` },
+        { status: 400 }
+      )
+    }
+
+    // For PICKED_UP, require payment method
+    if (data.status === 'PICKED_UP' && !data.paymentMethod) {
+      return NextResponse.json(
+        { error: 'Payment method is required when collecting a reservation' },
+        { status: 400 }
+      )
+    }
+
     // Prevent duplicate stock release: only release if moving FROM a reserved state
     const wasReserved = RESERVED_STATES.includes(existing.status)
-    const isTerminalTransition = data.status === 'CANCELLED' || data.status === 'EXPIRED' || data.status === 'PICKED_UP'
 
     return await prisma.$transaction(async (tx) => {
       const reservation = await tx.reservation.update({
@@ -59,6 +90,11 @@ export async function PATCH(
         },
         include: { book: true },
       })
+
+      // Lock the book row for stock update
+      await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "Book" WHERE id = ${existing.bookId} FOR UPDATE
+      `
 
       // Handle stock movements based on status transition
       if (data.status === 'PICKED_UP' && wasReserved) {
@@ -83,11 +119,11 @@ export async function PATCH(
 
         // Create a Sale record for the picked-up reservation
         const saleReference = `INV-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`
-        await tx.sale.create({
+        const sale = await tx.sale.create({
           data: {
             reference: saleReference,
-            totalAmount: existing.book.price * reservation.quantity,
-            paymentMethod: data.paymentMethod || 'CASH',
+            totalAmount: existing.bookPrice * reservation.quantity,
+            paymentMethod: data.paymentMethod as any,
             customerName: reservation.clientName,
             customerPhone: reservation.clientPhone,
             staffId: (auth.session.user as { id?: string })?.id,
@@ -96,11 +132,17 @@ export async function PATCH(
               create: {
                 bookId: existing.bookId,
                 quantity: reservation.quantity,
-                unitPrice: existing.book.price,
-                subtotal: existing.book.price * reservation.quantity,
+                unitPrice: existing.bookPrice,
+                subtotal: existing.bookPrice * reservation.quantity,
               },
             },
           },
+        })
+
+        // Link the sale to the reservation
+        await tx.reservation.update({
+          where: { id: params.id },
+          data: { saleId: sale.id },
         })
 
         await tx.activity.create({
@@ -110,14 +152,14 @@ export async function PATCH(
             actorName: auth.session.user?.name || 'Unknown',
             bookId: existing.bookId,
             reservationId: reservation.id,
-            saleId: undefined, // Will be set after sale creation - but we can't get sale.id here easily
+            saleId: sale.id,
             details: {
               previousStatus: existing.status,
               newStatus: data.status,
               clientName: reservation.clientName,
               saleReference,
-              totalAmount: existing.book.price * reservation.quantity,
-              paymentMethod: data.paymentMethod || 'CASH',
+              totalAmount: existing.bookPrice * reservation.quantity,
+              paymentMethod: data.paymentMethod,
             },
           },
         })

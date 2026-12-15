@@ -39,7 +39,7 @@ export function ReservationForm({ book, availableStock, inStock }: ReservationFo
         const result = await res.json()
         setReservationResult({
           success: true,
-          message: `Reservation confirmed. Reference: #${result.id}`,
+          message: `Reservation confirmed. Reference: #${result.reference}`,
         })
       } else {
         const error = await res.json()

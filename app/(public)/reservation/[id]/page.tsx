@@ -14,10 +14,7 @@ export default async function ReservationStatusPage({ searchParams }: { searchPa
 
   const reservation = await prisma.reservation.findFirst({
     where: {
-      OR: [
-        { id: ref },
-        { clientPhone: ref },
-      ],
+      reference: ref,
     },
     include: { book: true },
   })
@@ -44,7 +41,7 @@ export default async function ReservationStatusPage({ searchParams }: { searchPa
     <div className="max-w-2xl mx-auto px-4 py-20">
       <div className="text-center mb-10">
         <h1 className="font-heading text-3xl text-foreground mb-4">Reservation Status</h1>
-        <p className="text-muted-foreground">Reference: #{reservation.id}</p>
+        <p className="text-muted-foreground">Reference: #{reservation.reference}</p>
       </div>
 
       <div className="bg-background rounded-xl border border-border shadow-sm p-8">
